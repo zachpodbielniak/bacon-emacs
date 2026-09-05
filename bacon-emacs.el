@@ -1,9 +1,11 @@
-;;; bacon-emacs.el --- Bacon .strip file support for Emacs -*- lexical-binding: t; -*-
+;;; bacon-emacs.el --- Bacon script support for Emacs -*- lexical-binding: t; -*-
 ;;
 ;; SPDX-License-Identifier: AGPL-3.0-or-later
 ;; Copyright (C) 2026 Zach Podbielniak
 ;;
-;; Major mode and LSP support for Bacon .strip files (hybrid shell/C).
+;; Major mode and LSP support for Bacon scripts (hybrid shell/C):
+;; .strip, .bacon, .bcon and .bcn files, and any file with a
+;; `#!/usr/bin/env bacon' shebang.
 ;; Integrates with eglot (Emacs 29+).
 ;;
 ;; Requirements: Emacs 29+, bacon-language-server
@@ -19,7 +21,7 @@
 The first element is the binary name or path; additional elements are argv.")
 
 (defvar bacon-auto-start t
-  "When non-nil, automatically start the LSP server when a .strip file is opened.")
+  "When non-nil, automatically start the LSP server when a Bacon file is opened.")
 
 (defvar bacon-root-dir-patterns '("Makefile" "config.yaml" ".git" ".bacon")
   "List of file/directory names used to detect the project root.
@@ -95,7 +97,7 @@ any of these markers.  The first containing directory found becomes the root.")
     ("\\b\\(?:0[xX][0-9a-fA-F]+\\|0[0-7]+\\|[0-9]+\\(?:\\.[0-9]+\\(?:[eE][+-]?[0-9]+\\)?\\)?\\)\\b"
      . font-lock-constant-face))
   "Font-lock keyword list for `bacon-mode'.
-Covers the hybrid shell/C syntax used by Bacon .strip files.  Derived from
+Covers the hybrid shell/C syntax used by Bacon scripts.  Derived from
 the Vim syntax definition in syntax/strip.vim.")
 
 ;; ============================================================================
@@ -104,7 +106,7 @@ the Vim syntax definition in syntax/strip.vim.")
 
 ;;;###autoload
 (define-derived-mode bacon-mode prog-mode "Bacon"
-  "Major mode for Bacon .strip files (hybrid shell/C language).
+  "Major mode for Bacon scripts (hybrid shell/C language).
 
 Provides syntax highlighting for shell keywords, C keywords, GLib/GObject
 types and functions, preprocessor directives, strings, and comments.
@@ -226,7 +228,7 @@ and refreshed when the process exits."
 
 ;;;###autoload
 (defun bacon-format ()
-  "Format the current .strip buffer using the bacon LSP server."
+  "Format the current Bacon buffer using the bacon LSP server."
   (interactive)
   (if (eglot-current-server)
       (eglot-format-buffer)
@@ -266,7 +268,23 @@ and refreshed when the process exits."
 ;; ============================================================================
 
 ;;;###autoload
-(add-to-list 'auto-mode-alist '("\\.strip\\'" . bacon-mode))
+(defconst bacon-file-extensions '("strip" "bacon" "bcon" "bcn")
+  "File extensions recognised as Bacon scripts.
+`strip' is the original (\"a strip of bacon\"); the others are
+accepted aliases.  bacon itself does not care about the extension --- it
+will run any file --- so this list exists purely to drive editor
+association.")
+
+;;;###autoload
+(defconst bacon-auto-mode-regexp
+  (concat "\\." (regexp-opt bacon-file-extensions) "\\'")
+  "Regexp matching Bacon script file names, for `auto-mode-alist'.")
+
+;;;###autoload
+(add-to-list 'auto-mode-alist (cons bacon-auto-mode-regexp 'bacon-mode))
+
+;;;###autoload
+(add-to-list 'interpreter-mode-alist '("bacon" . bacon-mode))
 
 (provide 'bacon-emacs)
 ;;; bacon-emacs.el ends here
